@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Midway Theatre POS</title>
+  <style>
+    :root {
+      --bg: #1a1a1a;
+      --card: #2d2d2d;
+      --accent: #c41e3a;
+      --text: #f5f5f5;
+      --muted: #aaaaaa;
+      --success: #2ecc71;
+      --danger: #e74c3c;
+      --border: #444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 8px;
+      line-height: 1.25;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 6px;
+      padding-bottom: 4px;
+      border-bottom: 2px solid var(--accent);
+      flex-shrink: 0;
+    }
+
+    .header h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .header p {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .night-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #252525;
+      border-radius: 8px;
+      padding: 7px 12px;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+      flex-shrink: 0;
+    }
+
+    .night-bar .totals-mini {
+      color: var(--muted);
+    }
+
+    .night-bar .totals-mini strong {
+      color: #ffcc00;
+      font-size: 1.05rem;
+    }
+
+    .btn-report {
+      background: #3a3a3a;
+      border: 1px solid #555;
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 7px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 40px;
+    }
+
+    .btn-report:active {
+      background: var(--accent);
+    }
+
+    /* Main two-column layout - optimized for landscape 8" */
+    .layout {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 10px;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .menu-side {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-right: 4px;
+    }
+
+    .section {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+
+    .section-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 7px;
+      color: var(--accent);
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
+      gap: 6px;
+    }
+
+    .item-btn {
+      background: #3a3a3a;
+      border: 2px solid transparent;
+      border-radius: 9px;
+      padding: 10px 5px;
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.12s, transform 0.12s;
+      text-align: center;
+      min-height: 56px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 1px;
+    }
+
+    .item-btn:active {
+      transform: scale(0.96);
+    }
+
+    .item-btn.flash {
+      animation: buttonFlash 0.45s ease-out;
+    }
+
+    @keyframes buttonFlash {
+      0% { background: #3a3a3a; transform: scale(1); }
+      30% {
+        background: #2ecc71;
+        border-color: #fff;
+        transform: scale(1.05);
+        box-shadow: 0 0 16px rgba(46, 204, 113, 0.7);
+      }
+      100% { background: #3a3a3a; transform: scale(1); box-shadow: none; }
+    }
+
+    .item-btn .price {
+      font-size: 0.8rem;
+      color: #ffcc00;
+      font-weight: 600;
+    }
+
+    .item-btn .note {
+      font-size: 0.65rem;
+      color: var(--muted);
+    }
+
+    /* Cart panel */
+    .cart-panel {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+      max-height: 100%;
+    }
+
+    .cart-title {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .cart-items {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      margin-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 4px;
+      min-height: 60px;
+      max-height: 38vh;
+    }
+
+    .cart-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 0;
+      border-bottom: 1px solid #333;
+      font-size: 0.88rem;
+      transition: background 0.25s;
+    }
+
+    .cart-item.highlight {
+      background: rgba(46, 204, 113, 0.18);
+      border-radius: 5px;
+    }
+
+    .cart-item:last-child { border-bottom: none; }
+
+    .cart-item-name { flex: 1; min-width: 0; font-size: 0.85rem; }
+
+    .qty-controls {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .qty-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: #444;
+      color: white;
+      font-size: 1.2rem;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qty-btn:active { background: var(--accent); }
+
+    .qty-value {
+      min-width: 24px;
+      text-align: center;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .item-total {
+      font-weight: 600;
+      min-width: 48px;
+      text-align: right;
+      color: #ffcc00;
+      font-size: 0.88rem;
+    }
+
+    .remove-btn {
+      background: transparent;
+      border: none;
+      color: var(--danger);
+      font-size: 1.3rem;
+      cursor: pointer;
+      padding: 0 2px;
+      line-height: 1;
+      width: 28px;
+    }
+
+    .totals {
+      margin: 6px 0;
+      flex-shrink: 0;
+    }
+
+    .total-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.95rem;
+      margin-bottom: 3px;
+    }
+
+    .total-row.grand {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #fff;
+      border-top: 2px solid var(--accent);
+      padding-top: 5px;
+      margin-top: 4px;
+    }
+
+    .cash-section {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .cash-section label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .cash-hint {
+      font-size: 0.68rem;
+      color: #777;
+      margin-bottom: 5px;
+    }
+
+    .cash-input-wrap {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 6px;
+      align-items: center;
+    }
+
+    .cash-input {
+      flex: 1;
+      font-size: 1.3rem;
+      padding: 10px;
+      border-radius: 8px;
+      border: 2px solid #555;
+      background: #1a1a1a;
+      color: #fff;
+      text-align: right;
+      font-weight: 600;
+    }
+
+    .btn-clear-cash {
+      background: #5a2a2a;
+      border: 1px solid #7a3a3a;
+      color: #fff;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 44px;
+      white-space: nowrap;
+    }
+
+    .btn-clear-cash:active {
+      background: #7a3a3a;
+    }
+
+    .cash-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .change-display {
+      background: #1a3a1a;
+      border: 2px solid var(--success);
+      border-radius: 8px;
+      padding: 6px;
+      text-align: center;
+      margin-bottom: 6px;
+      display: none;
+    }
+
+    .change-display.show { display: block; }
+
+    .change-display .label {
+      font-size: 0.75rem;
+      color: #8f8;
+    }
+
+    .change-display .amount {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--success);
+    }
+
+    .change-display.insufficient {
+      background: #3a1a1a;
+      border-color: var(--danger);
+    }
+
+    .change-display.insufficient .amount { color: var(--danger); }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-top: 4px;
+      flex-shrink: 0;
+    }
+
+    .action-btn {
+      padding: 12px 8px;
+      border-radius: 9px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 46px;
+    }
+
+    .action-btn:active { transform: scale(0.97); }
+
+    .btn-clear { background: #444; color: #fff; }
+
+    .btn-pay {
+      background: var(--success);
+      color: #000;
+    }
+
+    .btn-pay:disabled {
+      background: #555;
+      color: #999;
+      cursor: not-allowed;
+    }
+
+    .empty-cart {
+      text-align: center;
+      color: var(--muted);
+      padding: 20px 8px;
+      font-size: 0.88rem;
+    }
+
+    .quick-cash {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 6px;
+    }
+
+    .quick-cash button {
+      flex: 1;
+      min-width: 48px;
+      padding: 9px 4px;
+      background: #3a3a3a;
+      border: 1px solid #555;
+      border-radius: 7px;
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      min-height: 38px;
+    }
+
+    .quick-cash button:active {
+      background: var(--accent);
+    }
+
+    .quick-cash button.exact {
+      background: #2a4a2a;
+      border-color: #3a6a3a;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(70px);
+      background: #2ecc71;
+      color: #000;
+      font-weight: 700;
+      font-size: 0.95rem;
+      padding: 10px 20px;
+      border-radius: 28px;
+      box-shadow: 0 5px 18px rgba(0,0,0,0.4);
+      opacity: 0;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+      z-index: 100;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* REPORT MODAL */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.8);
+      z-index: 200;
+      display: none;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 12px;
+      overflow-y: auto;
+    }
+
+    .modal-overlay.show { display: flex; }
+
+    .modal {
+      background: #222;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 480px;
+      margin: 12px 0;
+      padding: 14px;
+      border: 1px solid #444;
+    }
+
+    .modal h2 {
+      font-size: 1.15rem;
+      margin-bottom: 2px;
+      color: #fff;
+    }
+
+    .modal .date-line {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .report-section {
+      margin-bottom: 12px;
+      background: #2a2a2a;
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    .report-section h3 {
+      font-size: 0.9rem;
+      color: var(--accent);
+      margin-bottom: 6px;
+      border-bottom: 1px solid #444;
+      padding-bottom: 3px;
+    }
+
+    .report-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      padding: 2px 0;
+    }
+
+    .report-row .qty {
+      color: var(--muted);
+      margin-right: 6px;
+      min-width: 32px;
+      display: inline-block;
+    }
+
+    .report-row.total {
+      font-weight: 700;
+      border-top: 1px solid #444;
+      margin-top: 5px;
+      padding-top: 5px;
+      color: #ffcc00;
+    }
+
+    .report-grand {
+      font-size: 1.1rem;
+      font-weight: 700;
+      text-align: center;
+      padding: 10px;
+      background: #1a3a1a;
+      border-radius: 8px;
+      margin: 10px 0;
+      color: var(--success);
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-top: 12px;
+    }
+
+    .modal-actions button {
+      padding: 12px 8px;
+      border-radius: 8px;
+      border: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      min-height: 44px;
+    }
+
+    .btn-csv {
+      background: #2a4a6a;
+      color: #fff;
+      grid-column: 1 / -1;
+    }
+
+    .btn-close {
+      background: #444;
+      color: #fff;
+    }
+
+    .btn-reset-night {
+      background: #5a2a2a;
+      color: #fff;
+    }
+
+    .empty-report {
+      text-align: center;
+      color: var(--muted);
+      padding: 16px;
+    }
+
+    .save-note {
+      font-size: 0.72rem;
+      color: #888;
+      margin-top: 8px;
+      text-align: center;
+    }
+
+    /* Portrait fallback (rare on this use case) */
+    @media (max-width: 700px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+      html, body {
+        overflow: auto;
+        height: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Midway Theatre</h1>
+    <p>Concession & Ticket POS</p>
+  </div>
+
+  <div class="night-bar">
+    <div class="totals-mini">
+      Tonight: <strong id="night-total">$0.00</strong>
+      <span style="margin-left:6px;font-size:0.78rem" id="night-count"></span>
+    </div>
+    <button class="btn-report" onclick="openReport()">End of Night</button>
+  </div>
+
+  <div class="layout">
+    <div class="menu-side">
+      <div class="section">
+        <div class="section-title">🎟 Tickets</div>
+        <div class="btn-grid" id="ticket-buttons"></div>
+        <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="item-btn" style="min-height:48px;background:#2a3a4a;flex:1;" onclick="addFreeTicket('Adult (Free)')">Adult Free</button>
+          <button class="item-btn" style="min-height:48px;background:#2a3a4a;flex:1;" onclick="addFreeTicket('Student (Free)')">Student Free</button>
+          <button class="item-btn" style="min-height:48px;background:#2a3a4a;flex:1;" onclick="addFreeTicket('Child (Free)')">Child Free</button>
+          <button class="item-btn" style="min-height:48px;background:#2a3a4a;flex:1;" onclick="addFreeTicket('Preschool (Free)')">Preschool Free</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">🍿 Combos</div>
+        <div class="btn-grid" id="combo-buttons"></div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">🍿 Popcorn & Butter</div>
+        <div class="btn-grid" id="popcorn-buttons"></div>
+        <div style="margin-top:8px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
+          <button class="item-btn" style="min-height:48px;background:#2a4a2a;" onclick="addFreeItem('Free Small Popcorn', 'popcorn')">Free Small</button>
+          <button class="item-btn" style="min-height:48px;background:#3a4a2a;" onclick="addItem('p-upgrade-med', this)">Upgrade Med +$1</button>
+          <button class="item-btn" style="min-height:48px;background:#3a4a2a;" onclick="addItem('p-upgrade-large', this)">Upgrade Lrg +$2</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">🥤 Drinks</div>
+        <div class="btn-grid" id="drinks-buttons"></div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">🍬 Candy</div>
+        <div class="btn-grid" id="candy-buttons"></div>
+      </div>
+    </div>
+
+    <div class="cart-panel">
+      <div class="cart-title">
+        <span>Current Order</span>
+        <span id="item-count" style="font-size:0.78rem;color:var(--muted)"></span>
+      </div>
+
+      <div class="cart-items" id="cart-items">
+        <div class="empty-cart">Tap items to add</div>
+      </div>
+
+      <div class="totals">
+        <div class="total-row">
+          <span>Subtotal</span>
+          <span id="subtotal">$0.00</span>
+        </div>
+        <div class="total-row grand">
+          <span>Total</span>
+          <span id="grand-total">$0.00</span>
+        </div>
+      </div>
+
+      <div class="cash-section">
+        <label>Cash Tendered</label>
+        <div class="cash-hint">Tap bills to add • or type amount</div>
+        <div class="quick-cash">
+          <button onclick="addCash(5)">+$5</button>
+          <button onclick="addCash(10)">+$10</button>
+          <button onclick="addCash(20)">+$20</button>
+          <button onclick="addCash(50)">+$50</button>
+          <button class="exact" onclick="setCashExact()">Exact</button>
+        </div>
+        <div class="cash-input-wrap">
+          <input type="number" class="cash-input" id="cash-input" 
+                 placeholder="0.00" step="0.01" min="0"
+                 inputmode="decimal"
+                 oninput="calculateChange()">
+          <button type="button" class="btn-clear-cash" onclick="clearCash()">Clear</button>
+        </div>
+
+        <div class="change-display" id="change-display">
+          <div class="label">Change Due</div>
+          <div class="amount" id="change-amount">$0.00</div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="action-btn btn-clear" onclick="clearCart()">Clear</button>
+        <button class="action-btn btn-pay" id="pay-btn" onclick="completeSale()" disabled>Complete</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- END OF NIGHT REPORT -->
+  <div class="modal-overlay" id="report-modal">
+    <div class="modal">
+      <h2>End of Night Report</h2>
+      <div class="date-line" id="report-date"></div>
+
+      <div id="report-content"></div>
+
+      <div class="modal-actions">
+        <button class="btn-csv" onclick="downloadCSV()">Save CSV to Tablet</button>
+        <button class="btn-close" onclick="closeReport()">Close</button>
+        <button class="btn-reset-night" onclick="resetNight()">Reset Night Totals</button>
+      </div>
+      <div class="save-note">
+        CSV saves to Downloads folder on the Fire tablet.<br>
+        You can email or open it later from Files.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const menu = {
+      tickets: [
+        { id: 't-adult', name: 'Adult (18+)', price: 6.00, cat: 'tickets' },
+        { id: 't-student', name: 'Student (13-17)', price: 5.00, cat: 'tickets' },
+        { id: 't-child', name: 'Child (6-12)', price: 3.00, cat: 'tickets' },
+        { id: 't-preschool', name: 'Preschool (3-5)', price: 1.00, cat: 'tickets' }
+      ],
+      combos: [
+        { id: 'c-bottle', name: 'Bottle Combo', price: 7.00, note: 'Med popcorn + bottle', cat: 'combos' },
+        { id: 'c-med-can', name: 'Med Can Combo', price: 6.00, note: 'Med popcorn + can', cat: 'combos' },
+        { id: 'c-can', name: 'Can Combo', price: 5.00, note: 'Small popcorn + can', cat: 'combos' }
+      ],
+      popcorn: [
+        { id: 'p-small', name: 'Small Popcorn', price: 4.00, cat: 'popcorn' },
+        { id: 'p-med', name: 'Medium Popcorn', price: 5.00, cat: 'popcorn' },
+        { id: 'p-large', name: 'Large Popcorn', price: 6.00, cat: 'popcorn' },
+        { id: 'p-butter', name: 'Extra Butter', price: 0.50, cat: 'popcorn' }
+      ],
+      drinks: [
+        { id: 'd-bottle', name: 'Pop Bottle', price: 3.00, cat: 'drinks-bottle' },
+        { id: 'd-can', name: 'Pop Can', price: 2.00, cat: 'drinks-can' },
+        { id: 'd-water', name: 'Bottled Water', price: 2.00, cat: 'drinks-other' }
+      ],
+      candy: [
+        { id: 'd-choc', name: 'Chocolate Bar', price: 2.00, cat: 'candy' },
+        { id: 'd-candy', name: 'Candy Bag', price: 1.00, cat: 'candy' }
+      ]
+    };
+
+    const allItems = {};
+    Object.values(menu).forEach(arr => arr.forEach(i => allItems[i.id] = i));
+    // Upgrade items (from free small)
+    allItems['p-upgrade-med'] = { id: 'p-upgrade-med', name: 'Upgrade to Medium', price: 1.00, cat: 'popcorn' };
+    allItems['p-upgrade-large'] = { id: 'p-upgrade-large', name: 'Upgrade to Large', price: 2.00, cat: 'popcorn' };
+
+    let cart = {};
+    let nightSales = JSON.parse(localStorage.getItem('midwayNightSales') || '{}');
+    let nightSaleCount = parseInt(localStorage.getItem('midwayNightCount') || '0', 10);
+
+    function renderButtons(containerId, items) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = items.map(item => `
+        <button class="item-btn" data-id="${item.id}" onclick="addItem('${item.id}', this)">
+          <span>${item.name}</span>
+          <span class="price">$${item.price.toFixed(2)}</span>
+          ${item.note ? `<span class="note">${item.note}</span>` : ''}
+        </button>
+      `).join('');
+    }
+
+    function flashButton(btn) {
+      if (!btn) return;
+      btn.classList.remove('flash');
+      void btn.offsetWidth;
+      btn.classList.add('flash');
+      setTimeout(() => btn.classList.remove('flash'), 500);
+    }
+
+    function showToast(text) {
+      const toast = document.getElementById('toast');
+      toast.textContent = text;
+      toast.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.remove('show'), 900);
+    }
+
+    function addItem(id, btnEl) {
+      const item = allItems[id];
+      if (!item) return;
+
+      const isNew = !cart[id];
+      if (cart[id]) {
+        cart[id].qty += 1;
+      } else {
+        cart[id] = { name: item.name, price: item.price, qty: 1, cat: item.cat };
+      }
+
+      flashButton(btnEl);
+      showToast(isNew ? '+ ' + item.name : item.name + ' × ' + cart[id].qty);
+      renderCart(id);
+      calculateChange();
+    }
+
+    // Free admission tickets (count only, $0)
+    function addFreeTicket(name) {
+      const id = 'free-' + name.replace(/\s+/g, '-').toLowerCase();
+      if (cart[id]) {
+        cart[id].qty += 1;
+      } else {
+        cart[id] = { name: name, price: 0, qty: 1, cat: 'tickets' };
+      }
+      showToast('+ ' + name);
+      renderCart(id);
+      calculateChange();
+    }
+
+    // Free popcorn (count only, $0)
+    function addFreeItem(name, cat) {
+      const id = 'free-' + name.replace(/\s+/g, '-').toLowerCase();
+      if (cart[id]) {
+        cart[id].qty += 1;
+      } else {
+        cart[id] = { name: name, price: 0, qty: 1, cat: cat };
+      }
+      showToast('+ ' + name);
+      renderCart(id);
+      calculateChange();
+    }
+
+    function changeQty(id, delta) {
+      if (!cart[id]) return;
+      cart[id].qty += delta;
+      if (cart[id].qty <= 0) delete cart[id];
+      renderCart();
+      calculateChange();
+    }
+
+    function removeItem(id) {
+      delete cart[id];
+      renderCart();
+      calculateChange();
+    }
+
+    function getSubtotal() {
+      return Object.values(cart).reduce((sum, item) => sum + (item.price * item.qty), 0);
+    }
+
+    function renderCart(highlightId) {
+      const container = document.getElementById('cart-items');
+      const items = Object.entries(cart);
+
+      if (items.length === 0) {
+        container.innerHTML = '<div class="empty-cart">Tap items to add</div>';
+        document.getElementById('item-count').textContent = '';
+        document.getElementById('subtotal').textContent = '$0.00';
+        document.getElementById('grand-total').textContent = '$0.00';
+        document.getElementById('pay-btn').disabled = true;
+        return;
+      }
+
+      let totalQty = 0;
+      container.innerHTML = items.map(([id, item]) => {
+        totalQty += item.qty;
+        const lineTotal = item.price * item.qty;
+        const highlightClass = (id === highlightId) ? ' highlight' : '';
+        return `
+          <div class="cart-item${highlightClass}" data-id="${id}">
+            <div class="cart-item-name">${item.name}</div>
+            <div class="qty-controls">
+              <button class="qty-btn" onclick="changeQty('${id}', -1)">−</button>
+              <span class="qty-value">${item.qty}</span>
+              <button class="qty-btn" onclick="changeQty('${id}', 1)">+</button>
+            </div>
+            <div class="item-total">$${lineTotal.toFixed(2)}</div>
+            <button class="remove-btn" onclick="removeItem('${id}')" title="Remove">×</button>
+          </div>
+        `;
+      }).join('');
+
+      if (highlightId) {
+        const row = container.querySelector(`[data-id="${highlightId}"]`);
+        if (row) setTimeout(() => row.classList.remove('highlight'), 600);
+      }
+
+      const sub = getSubtotal();
+      document.getElementById('subtotal').textContent = '$' + sub.toFixed(2);
+      document.getElementById('grand-total').textContent = '$' + sub.toFixed(2);
+      document.getElementById('item-count').textContent = totalQty + (totalQty === 1 ? ' item' : ' items');
+      document.getElementById('pay-btn').disabled = false;
+    }
+
+    function addCash(amount) {
+      const input = document.getElementById('cash-input');
+      const current = parseFloat(input.value) || 0;
+      input.value = (current + amount).toFixed(2);
+      calculateChange();
+    }
+
+    function clearCash() {
+      document.getElementById('cash-input').value = '';
+      calculateChange();
+    }
+
+    function setCashExact() {
+      const total = getSubtotal();
+      if (total > 0) {
+        document.getElementById('cash-input').value = total.toFixed(2);
+        calculateChange();
+      }
+    }
+
+    function calculateChange() {
+      const total = getSubtotal();
+      const cashInput = document.getElementById('cash-input');
+      const cash = parseFloat(cashInput.value) || 0;
+      const display = document.getElementById('change-display');
+      const amountEl = document.getElementById('change-amount');
+
+      if (total === 0 || cashInput.value === '') {
+        display.classList.remove('show', 'insufficient');
+        return;
+      }
+
+      const change = cash - total;
+      display.classList.add('show');
+
+      if (change < 0) {
+        display.classList.add('insufficient');
+        amountEl.textContent = 'Short $' + Math.abs(change).toFixed(2);
+      } else {
+        display.classList.remove('insufficient');
+        amountEl.textContent = '$' + change.toFixed(2);
+      }
+    }
+
+    function clearCart() {
+      cart = {};
+      document.getElementById('cash-input').value = '';
+      renderCart();
+      calculateChange();
+    }
+
+    function completeSale() {
+      const total = getSubtotal();
+      if (total === 0) return;
+
+      const cash = parseFloat(document.getElementById('cash-input').value) || 0;
+      if (cash < total) {
+        alert('Cash is less than the total.\\nPlease enter the full amount received.');
+        return;
+      }
+
+      Object.entries(cart).forEach(([id, item]) => {
+        if (nightSales[id]) {
+          nightSales[id].qty += item.qty;
+        } else {
+          nightSales[id] = {
+            name: item.name,
+            price: item.price,
+            qty: item.qty,
+            cat: item.cat
+          };
+        }
+      });
+
+      nightSaleCount += 1;
+      saveNight();
+      updateNightBar();
+
+      const change = cash - total;
+      alert('Sale complete!\\n\\nTotal: $' + total.toFixed(2) + '\\nCash: $' + cash.toFixed(2) + '\\nChange: $' + change.toFixed(2));
+      clearCart();
+    }
+
+    function saveNight() {
+      localStorage.setItem('midwayNightSales', JSON.stringify(nightSales));
+      localStorage.setItem('midwayNightCount', nightSaleCount.toString());
+    }
+
+    function getNightTotal() {
+      return Object.values(nightSales).reduce((sum, i) => sum + (i.price * i.qty), 0);
+    }
+
+    function updateNightBar() {
+      document.getElementById('night-total').textContent = '$' + getNightTotal().toFixed(2);
+      document.getElementById('night-count').textContent = nightSaleCount > 0
+        ? '(' + nightSaleCount + ' sale' + (nightSaleCount === 1 ? '' : 's') + ')'
+        : '';
+    }
+
+    function openReport() {
+      const content = document.getElementById('report-content');
+      const now = new Date();
+      document.getElementById('report-date').textContent =
+        now.toLocaleDateString('en-CA', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) +
+        ' • ' + now.toLocaleTimeString('en-CA', { hour: '2-digit', minute: '2-digit' });
+
+      if (Object.keys(nightSales).length === 0) {
+        content.innerHTML = '<div class="empty-report">No sales recorded yet tonight.</div>';
+      } else {
+        content.innerHTML = buildReportHTML();
+      }
+
+      document.getElementById('report-modal').classList.add('show');
+    }
+
+    function closeReport() {
+      document.getElementById('report-modal').classList.remove('show');
+    }
+
+    function buildReportHTML() {
+      const groups = {
+        tickets: { title: '🎟 Ticket Sales', items: [], total: 0 },
+        combos: { title: '🍿 Combos', items: [], total: 0 },
+        popcorn: { title: '🍿 Popcorn & Butter', items: [], total: 0 },
+        'drinks-bottle': { title: '🥤 Pop Bottles', items: [], total: 0 },
+        'drinks-can': { title: '🥤 Pop Cans', items: [], total: 0 },
+        'drinks-other': { title: '💧 Water', items: [], total: 0 },
+        candy: { title: '🍬 Candy & Chocolate', items: [], total: 0 }
+      };
+
+      Object.values(nightSales).forEach(item => {
+        const g = groups[item.cat] || groups.candy;
+        g.items.push(item);
+        g.total += item.price * item.qty;
+      });
+
+      let html = '';
+      let ticketTotal = 0;
+      let concessionTotal = 0;
+
+      if (groups.tickets.items.length) {
+        html += '<div class="report-section"><h3>' + groups.tickets.title + '</h3>';
+        groups.tickets.items
+          .sort((a, b) => b.price - a.price)
+          .forEach(i => {
+            const line = i.price * i.qty;
+            html += '<div class="report-row"><span><span class="qty">' + i.qty + '×</span>' + i.name + '</span><span>$' + line.toFixed(2) + '</span></div>';
+          });
+        html += '<div class="report-row total"><span>Ticket Total</span><span>$' + groups.tickets.total.toFixed(2) + '</span></div></div>';
+        ticketTotal = groups.tickets.total;
+      }
+
+      const concCats = ['combos', 'popcorn', 'drinks-bottle', 'drinks-can', 'drinks-other', 'candy'];
+      let hasConcession = false;
+      let concHTML = '';
+
+      concCats.forEach(key => {
+        const g = groups[key];
+        if (g.items.length === 0) return;
+        hasConcession = true;
+        concessionTotal += g.total;
+        concHTML += '<div class="report-section"><h3>' + g.title + '</h3>';
+        g.items
+          .sort((a, b) => b.qty - a.qty)
+          .forEach(i => {
+            const line = i.price * i.qty;
+            concHTML += '<div class="report-row"><span><span class="qty">' + i.qty + '×</span>' + i.name + '</span><span>$' + line.toFixed(2) + '</span></div>';
+          });
+        concHTML += '<div class="report-row total"><span>Subtotal</span><span>$' + g.total.toFixed(2) + '</span></div></div>';
+      });
+
+      if (hasConcession) {
+        html += concHTML;
+      }
+
+      const grand = ticketTotal + concessionTotal;
+      html += '<div class="report-grand">Night Total: $' + grand.toFixed(2) + '<br><span style="font-size:0.8rem;font-weight:500;color:#8f8">Tickets $' + ticketTotal.toFixed(2) + ' • Concessions $' + concessionTotal.toFixed(2) + '</span></div>';
+
+      return html;
+    }
+
+    function downloadCSV() {
+      if (Object.keys(nightSales).length === 0) {
+        alert('No sales to export.');
+        return;
+      }
+
+      const now = new Date();
+      const dateStr = now.toISOString().slice(0, 10);
+
+      let csv = 'Category,Item,Quantity,Unit Price,Line Total\\n';
+
+      const order = ['tickets', 'combos', 'popcorn', 'drinks-bottle', 'drinks-can', 'drinks-other', 'candy'];
+      const catNames = {
+        tickets: 'Tickets',
+        combos: 'Combos',
+        popcorn: 'Popcorn & Butter',
+        'drinks-bottle': 'Pop Bottles',
+        'drinks-can': 'Pop Cans',
+        'drinks-other': 'Water',
+        candy: 'Candy & Chocolate'
+      };
+
+      order.forEach(cat => {
+        Object.values(nightSales)
+          .filter(i => i.cat === cat)
+          .sort((a, b) => b.qty - a.qty)
+          .forEach(i => {
+            const line = (i.price * i.qty).toFixed(2);
+            csv += '"' + catNames[cat] + '","' + i.name + '",' + i.qty + ',' + i.price.toFixed(2) + ',' + line + '\\n';
+          });
+      });
+
+      const ticketTotal = Object.values(nightSales).filter(i => i.cat === 'tickets').reduce((s, i) => s + i.price * i.qty, 0);
+      const concTotal = Object.values(nightSales).filter(i => i.cat !== 'tickets').reduce((s, i) => s + i.price * i.qty, 0);
+      const grand = ticketTotal + concTotal;
+
+      csv += '\\n"SUMMARY","","","",""\\n';
+      csv += '"Ticket Sales Total","","","",' + ticketTotal.toFixed(2) + '\\n';
+      csv += '"Concession Sales Total","","","",' + concTotal.toFixed(2) + '\\n';
+      csv += '"GRAND TOTAL","","","",' + grand.toFixed(2) + '\\n';
+      csv += '"Number of Transactions","","","",' + nightSaleCount + '\\n';
+      csv += '"Report Generated","","","",' + now.toLocaleString('en-CA') + '\\n';
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'MidwayTheatre_Sales_' + dateStr + '.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+
+      alert('CSV saved!\\n\\nCheck the Downloads folder on the Fire tablet.\\nYou can email or open it from the Files app.');
+    }
+
+    function resetNight() {
+      if (!confirm('Reset all night totals?\\n\\nMake sure you have saved the CSV first.')) return;
+      nightSales = {};
+      nightSaleCount = 0;
+      saveNight();
+      updateNightBar();
+      closeReport();
+      alert('Night totals have been reset.');
+    }
+
+    renderButtons('ticket-buttons', menu.tickets);
+    renderButtons('combo-buttons', menu.combos);
+    renderButtons('popcorn-buttons', menu.popcorn);
+    renderButtons('drinks-buttons', menu.drinks);
+    renderButtons('candy-buttons', menu.candy);
+    renderCart();
+    updateNightBar();
+  </script>
+</body>
+</html>
